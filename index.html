@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>重慶 8 天 7 夜 全家樂遊攻略 | Interactive Guide</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
+
+    <!-- Chosen Palette: Warm Neutrals with Spicy Red Accent -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'cq-red': '#D93025',     /* Spicy Red */
+                        'cq-stone': '#F5F5F0',   /* Warm Background */
+                        'cq-dark': '#2D2D2A',    /* Text Dark */
+                        'cq-mist': '#E5E7EB',    /* Secondary BG */
+                        'cq-gold': '#D97706',    /* Highlight */
+                    },
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        /* Chart Container Styling - MANDATORY */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px; /* Max width to prevent stretching */
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px; /* Base height */
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+
+        body {
+            background-color: #F5F5F0;
+            color: #2D2D2A;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #D93025; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #b91c1c; 
+        }
+        
+        .tab-active {
+            border-bottom: 3px solid #D93025;
+            color: #D93025;
+            font-weight: bold;
+        }
+        .day-card-active {
+            background-color: #D93025;
+            color: white;
+            transform: scale(1.05);
+        }
+
+        /* Modal Styles */
+        .modal-enter {
+            opacity: 0;
+            transform: scale(0.95);
+        }
+        .modal-enter-active {
+            opacity: 1;
+            transform: scale(1);
+            transition: opacity 300ms, transform 300ms;
+        }
+        .modal-exit {
+            opacity: 1;
+            transform: scale(1);
+        }
+        .modal-exit-active {
+            opacity: 0;
+            transform: scale(0.95);
+            transition: opacity 300ms, transform 300ms;
+        }
+        .clickable-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+    </style>
+
+    <!-- Application Structure Plan: 
+         1. Hero Section: Immediate visual context and trip summary.
+         2. Dashboard Nav: Tab-based navigation (Overview, Preparation, Itinerary, Food).
+         3. Dynamic Content Area:
+            - Overview: Trip stats and "Physical Intensity" chart (Critical for elders).
+            - Preparation: Interactive checklist for packing and weather info.
+            - Itinerary: A master-detail view. Top timeline selector, bottom detailed daily breakdown. 
+              **NEW**: Click items to see detailed modal descriptions.
+            - Food: Card grid with filters for "Spicy" vs "Elder Friendly".
+    -->
+</head>
+<body class="flex flex-col min-h-screen">
+
+    <!-- Navbar -->
+    <nav class="bg-white shadow-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <i class="fas fa-pepper-hot text-cq-red text-2xl mr-2"></i>
+                    <span class="font-bold text-xl tracking-tight">重慶全家樂遊</span>
+                </div>
+                <div class="hidden md:flex space-x-8">
+                    <button onclick="switchTab('overview')" id="nav-overview" class="tab-active px-3 py-5 text-sm font-medium transition-colors duration-200">概覽 & 體力</button>
+                    <button onclick="switchTab('prep')" id="nav-prep" class="px-3 py-5 text-sm font-medium text-gray-500 hover:text-cq-red transition-colors duration-200">行前準備</button>
+                    <button onclick="switchTab('itinerary')" id="nav-itinerary" class="px-3 py-5 text-sm font-medium text-gray-500 hover:text-cq-red transition-colors duration-200">詳細行程</button>
+                    <button onclick="switchTab('food')" id="nav-food" class="px-3 py-5 text-sm font-medium text-gray-500 hover:text-cq-red transition-colors duration-200">美食攻略</button>
+                </div>
+                <!-- Mobile Menu Button -->
+                <div class="flex items-center md:hidden">
+                    <button onclick="toggleMobileMenu()" class="text-gray-500 hover:text-cq-red focus:outline-none">
+                        <i class="fas fa-bars text-2xl"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <!-- Mobile Menu -->
+        <div id="mobile-menu" class="hidden md:hidden bg-white border-t">
+            <button onclick="switchTab('overview'); toggleMobileMenu()" class="block w-full text-left px-4 py-3 text-sm hover:bg-red-50">概覽 & 體力</button>
+            <button onclick="switchTab('prep'); toggleMobileMenu()" class="block w-full text-left px-4 py-3 text-sm hover:bg-red-50">行前準備</button>
+            <button onclick="switchTab('itinerary'); toggleMobileMenu()" class="block w-full text-left px-4 py-3 text-sm hover:bg-red-50">詳細行程</button>
+            <button onclick="switchTab('food'); toggleMobileMenu()" class="block w-full text-left px-4 py-3 text-sm hover:bg-red-50">美食攻略</button>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="flex-grow container mx-auto px-4 py-8 max-w-6xl">
+        
+        <!-- SECTION: OVERVIEW -->
+        <section id="view-overview" class="space-y-8 animate-fade-in">
+            <!-- Hero -->
+            <div class="bg-white rounded-2xl shadow-lg overflow-hidden relative">
+                <div class="bg-gradient-to-r from-cq-red to-orange-600 h-32 md:h-48 flex items-center justify-center p-6 text-center">
+                    <div>
+                        <h1 class="text-3xl md:text-5xl font-bold text-white mb-2">重慶 8 天 7 夜 全家樂遊攻略</h1>
+                        <p class="text-white text-opacity-90 text-sm md:text-lg">舒適包車 + 城市漫步 | 12月20日 - 12月27日</p>
+                    </div>
+                </div>
+                <div class="p-6 grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+                    <div class="p-4 bg-gray-50 rounded-xl">
+                        <i class="fas fa-users text-cq-red text-2xl mb-2"></i>
+                        <p class="text-xs text-gray-500">成員</p>
+                        <p class="font-bold">6人 (長輩x4)</p>
+                    </div>
+                    <div class="p-4 bg-gray-50 rounded-xl">
+                        <i class="fas fa-temperature-low text-blue-500 text-2xl mb-2"></i>
+                        <p class="text-xs text-gray-500">氣溫</p>
+                        <p class="font-bold">6°C - 12°C</p>
+                    </div>
+                    <div class="p-4 bg-gray-50 rounded-xl">
+                        <i class="fas fa-car text-green-600 text-2xl mb-2"></i>
+                        <p class="text-xs text-gray-500">前段交通</p>
+                        <p class="font-bold">包車出行</p>
+                    </div>
+                    <div class="p-4 bg-gray-50 rounded-xl">
+                        <i class="fas fa-walking text-orange-500 text-2xl mb-2"></i>
+                        <p class="text-xs text-gray-500">後段交通</p>
+                        <p class="font-bold">城市漫步</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Intensity Chart -->
+            <div class="bg-white rounded-2xl shadow-lg p-6">
+                <div class="mb-4 border-b pb-4">
+                    <h2 class="text-xl font-bold text-gray-800"><i class="fas fa-chart-bar text-cq-red mr-2"></i>每日體力消耗預估</h2>
+                    <p class="text-gray-500 text-sm mt-1">此圖表幫助您合理分配長輩體力。Day 2 和 Day 4 消耗較大，請注意休息。</p>
+                </div>
+                <!-- Container for Chart.js -->
+                <div class="chart-container">
+                    <canvas id="intensityChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: PREPARATION -->
+        <section id="view-prep" class="hidden space-y-8 animate-fade-in">
+            <div class="bg-white rounded-2xl shadow-lg p-6">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6 border-l-4 border-cq-red pl-4">行前準備與貼士</h2>
+                
+                <div class="grid md:grid-cols-2 gap-8">
+                    <!-- Weather & Clothing -->
+                    <div class="space-y-4">
+                        <h3 class="font-bold text-lg text-gray-700"><i class="fas fa-tshirt mr-2 text-blue-500"></i>穿搭指南 (洋蔥式)</h3>
+                        <div class="bg-blue-50 p-4 rounded-xl border border-blue-100">
+                            <ul class="space-y-3">
+                                <li class="flex items-start"><i class="fas fa-check text-green-500 mt-1 mr-2"></i><span><strong>上身：</strong>保暖內衣 + 厚毛衣/衛衣 + 羽絨服/衝鋒衣（防風防水）。</span></li>
+                                <li class="flex items-start"><i class="fas fa-check text-green-500 mt-1 mr-2"></i><span><strong>下身：</strong>加絨褲或厚牛仔褲 + 秋褲（必備）。</span></li>
+                                <li class="flex items-start"><i class="fas fa-check text-green-500 mt-1 mr-2"></i><span><strong>鞋子 (關鍵)：</strong><span class="text-red-600 font-bold">防滑運動鞋/健步鞋</span>。嚴禁高跟鞋。</span></li>
+                                <li class="flex items-start"><i class="fas fa-check text-green-500 mt-1 mr-2"></i><span><strong>配件：</strong>圍巾、帽子、手套（武隆山區必備）。</span></li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Elder Care -->
+                    <div class="space-y-4">
+                        <h3 class="font-bold text-lg text-gray-700"><i class="fas fa-heart mr-2 text-cq-red"></i>長輩關懷 Tips</h3>
+                        <div class="bg-orange-50 p-4 rounded-xl border border-orange-100">
+                            <ul class="space-y-3">
+                                <li class="flex items-start"><i class="fas fa-exclamation-triangle text-orange-500 mt-1 mr-2"></i><span><strong>防滑防摔：</strong>地面常年潮濕，「走路不看景，看景不走路」。</span></li>
+                                <li class="flex items-start"><i class="fas fa-battery-half text-orange-500 mt-1 mr-2"></i><span><strong>體力分配：</strong>善用電梯，避免連續爬坡。</span></li>
+                                <li class="flex items-start"><i class="fas fa-utensils text-orange-500 mt-1 mr-2"></i><span><strong>飲食調整：</strong>備註「微辣/微微辣」，每餐點 1-2 道清淡菜（蒸蛋、蔬菜湯）。</span></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Interactive Packing List -->
+                <div class="mt-8">
+                    <h3 class="font-bold text-lg text-gray-700 mb-4"><i class="fas fa-clipboard-list mr-2 text-green-600"></i>行李核對清單 (點擊標記)</h3>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4" id="packing-list">
+                        <!-- Items injected by JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: ITINERARY -->
+        <section id="view-itinerary" class="hidden space-y-6 animate-fade-in">
+            <!-- Day Selector -->
+            <div class="overflow-x-auto pb-4 hide-scrollbar">
+                <div class="flex space-x-4 min-w-max" id="day-tabs">
+                    <!-- Tabs injected by JS -->
+                </div>
+            </div>
+
+            <!-- Day Detail Content -->
+            <div id="day-detail-container" class="bg-white rounded-2xl shadow-lg overflow-hidden min-h-[400px]">
+                <!-- Dynamic Content injected here -->
+            </div>
+            
+            <p class="text-center text-sm text-gray-500 mt-2"><i class="fas fa-hand-pointer mr-1"></i>點擊行程卡片可查看詳細介紹</p>
+        </section>
+
+        <!-- SECTION: FOOD -->
+        <section id="view-food" class="hidden space-y-6 animate-fade-in">
+            <div class="bg-white rounded-2xl shadow-lg p-6">
+                <div class="flex flex-col md:flex-row justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-4 md:mb-0"><i class="fas fa-utensils mr-2 text-cq-red"></i>必吃美食圖鑑</h2>
+                    <div class="flex space-x-2">
+                        <button onclick="filterFood('all')" class="food-filter-btn px-4 py-2 bg-gray-200 rounded-full text-sm font-medium hover:bg-cq-red hover:text-white transition-colors active-filter" data-filter="all">全部</button>
+                        <button onclick="filterFood('spicy')" class="food-filter-btn px-4 py-2 bg-gray-200 rounded-full text-sm font-medium hover:bg-cq-red hover:text-white transition-colors" data-filter="spicy">🌶️ 地道辣味</button>
+                        <button onclick="filterFood('mild')" class="food-filter-btn px-4 py-2 bg-gray-200 rounded-full text-sm font-medium hover:bg-cq-red hover:text-white transition-colors" data-filter="mild">🥣 長輩友善(不辣)</button>
+                    </div>
+                </div>
+
+                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6" id="food-grid">
+                    <!-- Food Cards injected by JS -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer / Emergency -->
+    <footer class="bg-cq-dark text-white py-8 mt-auto">
+        <div class="container mx-auto px-4 max-w-6xl">
+            <div class="grid md:grid-cols-2 gap-8">
+                <div>
+                    <h3 class="text-lg font-bold mb-4 text-cq-red">緊急聯絡</h3>
+                    <div class="grid grid-cols-2 gap-4 text-sm">
+                        <p><i class="fas fa-phone-alt mr-2"></i>報警: 110</p>
+                        <p><i class="fas fa-ambulance mr-2"></i>急救: 120</p>
+                        <p><i class="fas fa-taxi mr-2"></i>的士投訴: 96096</p>
+                        <p><i class="fas fa-hospital mr-2"></i>重慶醫科大學附一院</p>
+                    </div>
+                </div>
+                <div class="md:text-right">
+                    <h3 class="text-lg font-bold mb-4">支付方式</h3>
+                    <p class="text-sm text-gray-400 mb-2">微信 (WeChat Pay HK) 與 支付寶 (AlipayHK) 通用。</p>
+                    <div class="flex md:justify-end space-x-4 text-2xl">
+                        <i class="fab fa-weixin"></i>
+                        <i class="fab fa-alipay"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="mt-8 pt-8 border-t border-gray-700 text-center text-xs text-gray-500">
+                <p>2025 重慶全家樂遊攻略 SPA</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- DETAILS MODAL -->
+    <div id="detail-modal" class="fixed inset-0 bg-black bg-opacity-60 z-[100] hidden flex items-center justify-center p-4 backdrop-blur-sm transition-opacity duration-300">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full transform transition-all scale-95 opacity-0 flex flex-col max-h-[90vh]" id="modal-content">
+            <div class="relative shrink-0">
+                <!-- Header with Icon -->
+                <div class="h-24 bg-gradient-to-r from-cq-red to-orange-600 rounded-t-2xl flex items-center justify-center">
+                    <i id="modal-icon" class="fas fa-landmark text-white text-5xl opacity-50"></i>
+                </div>
+                <button onclick="closeModal()" class="absolute top-4 right-4 text-white hover:text-gray-200 focus:outline-none bg-black/20 rounded-full w-8 h-8 flex items-center justify-center transition-colors">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="p-6 overflow-y-auto custom-scrollbar flex-grow">
+                <h3 id="modal-title" class="text-2xl font-bold text-gray-800 mb-2">Activity Title</h3>
+                
+                <div id="modal-highlight-container" class="mb-4 hidden">
+                    <span class="inline-block px-3 py-1 bg-yellow-100 text-yellow-800 rounded-full text-xs font-bold border border-yellow-200">
+                        <i class="fas fa-star mr-1"></i> <span id="modal-highlight"></span>
+                    </span>
+                </div>
+
+                <div class="prose text-gray-600 text-sm leading-relaxed space-y-4" id="modal-desc">
+                    <!-- Description goes here -->
+                </div>
+
+                <div id="modal-tips" class="mt-6 bg-red-50 p-4 rounded-xl border border-red-100 hidden">
+                    <p class="text-cq-red font-bold text-xs uppercase mb-1"><i class="fas fa-heart mr-1"></i> 長輩貼士</p>
+                    <p class="text-sm text-gray-700" id="modal-tips-text"></p>
+                </div>
+            </div>
+            <div class="p-4 border-t border-gray-100 bg-gray-50 rounded-b-2xl shrink-0 flex justify-end">
+                <button onclick="closeModal()" class="px-6 py-2 bg-gray-200 hover:bg-gray-300 text-gray-800 rounded-lg transition-colors font-medium text-sm">關閉</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // --- DATA STORE ---
+        const packingItems = [
+            "身份證/回鄉證", "保暖內衣", "羽絨服/衝鋒衣", "防滑運動鞋", 
+            "毛衣/衛衣", "圍巾/帽子", "手套", "個人藥品", 
+            "充電寶", "雨傘/雨衣", "保濕霜", "現金(少量)"
+        ];
+
+        // Updated Data with Detailed Descriptions
+        const itineraryData = [
+            {
+                day: 1,
+                date: "12/20 (六)",
+                title: "抵達重慶",
+                theme: "養精蓄銳",
+                intensity: 2,
+                accommodation: "重慶璞悅酒店（江北機場店）",
+                schedule: [
+                    { 
+                        time: "下午", 
+                        activity: "香港 → 深圳羅湖 → 深圳寶安機場 (T3)", 
+                        icon: "fa-plane-departure",
+                        detail: "從香港出發，經羅湖口岸過關。搭乘深圳地鐵1號線轉11號線（機場快線）前往前海灣換乘，直達寶安機場T3。預計耗時約2-3小時，請預留充足時間。"
+                    },
+                    { 
+                        time: "18:15", 
+                        activity: "起飛前往重慶", 
+                        icon: "fa-plane",
+                        detail: "搭乘東方航空航班。飛行時間約2.5小時。建議在飛機上稍作休息，為明天的武隆之行儲備體力。"
+                    },
+                    { 
+                        time: "晚上", 
+                        activity: "抵達重慶，酒店車接送入住", 
+                        icon: "fa-bed", 
+                        note: "機場附近簡單用餐，早點休息。",
+                        detail: "抵達重慶江北國際機場後，請聯繫酒店接駁車。入住璞悅酒店（江北機場店）。建議在機場附近簡單用餐，不要吃太辣，以免腸胃不適影響明天行程。" 
+                    }
+                ]
+            },
+            {
+                day: 2,
+                date: "12/21 (日)",
+                title: "鬼斧神工·武隆",
+                theme: "電影朝聖",
+                intensity: 8,
+                accommodation: "天豪瀾途酒店",
+                transport: "包車 (司機小唐)",
+                tips: "必買電梯票；地縫濕滑需攙扶長輩。",
+                schedule: [
+                    { 
+                        time: "09:15", 
+                        activity: "酒店出發 (包車)", 
+                        icon: "fa-car",
+                        detail: "司機小唐會在酒店大堂接您。今日車程較長（約3小時），建議長輩坐前排或舒適位置，途中可在仙女山鎮用餐，推薦嚐嚐「武隆碗碗羊肉」。" 
+                    },
+                    { 
+                        time: "上午", 
+                        activity: "前往武隆天生三橋", 
+                        icon: "fa-mountain", 
+                        highlight: "《變形金剛4》取景地，世界自然遺產。",
+                        detail: "天生三橋由天龍橋、青龍橋、黑龍橋組成，氣勢磅礴。最著名的景點是谷底的「天福官驛」，是張藝謀電影《滿城盡帶黃金甲》的唯一外景地，也是《變形金剛4》機械恐龍的登場地。",
+                        elderTips: "務必購買觀光電梯票下行，否則徒步下山對膝蓋負擔極大。景區內雖然平緩，但距離較長，請慢走。"
+                    },
+                    { 
+                        time: "下午", 
+                        activity: "龍水峽地縫", 
+                        icon: "fa-water", 
+                        highlight: "峽谷飛瀑，注意地面濕滑！",
+                        detail: "這裡是地球的「裂痕」。峽谷極其狹窄深邃，抬頭僅見一線天，谷底有溪流和從天而降的銀河飛瀑，水霧繚繞，景色如同仙境。",
+                        elderTips: "【高危注意】地縫景區水氣極重，石板路常年濕滑。請年輕人務必全程攙扶長輩。谷底氣溫比外面低3-5度，請穿好外套。"
+                    },
+                    { 
+                        time: "晚餐", 
+                        activity: "當地晚餐", 
+                        icon: "fa-utensils",
+                        detail: "在武隆當地享用晚餐。建議選擇當地特色菜，如高山蔬菜、臘肉等，口味可根據長輩需求調整。" 
+                    }
+                ]
+            },
+            {
+                day: 3,
+                date: "12/22 (一)",
+                title: "苗韻與畫廊",
+                theme: "民族風情",
+                intensity: 5,
+                accommodation: "重慶 TIAMO 花園酒店 (連住4晚)",
+                transport: "包車 -> 市區",
+                tips: "九黎城適合拍大片；今日結算包車尾款。",
+                schedule: [
+                    { 
+                        time: "09:30", 
+                        activity: "出發前往蚩尤九黎城", 
+                        icon: "fa-gopuram", 
+                        highlight: "世界最大苗族建築群，無釘鉚結構。",
+                        detail: "世界上最大的苗族傳統建築群，供奉苗族始祖蚩尤。最著名的是「九黎神柱」（世界最高苗族圖騰柱）和依山而建、層層疊疊的吊腳樓群「九黎宮」。建築全木質結構，無一釘一鉚，令人嘆為觀止。",
+                        elderTips: "宏偉的建築背景非常適合長輩拍「大片」，記得多幫他們拍照留念。景區內階梯較多，請量力而行。"
+                    },
+                    { 
+                        time: "下午", 
+                        activity: "烏江畫廊", 
+                        icon: "fa-image", 
+                        highlight: "車遊觀景，碧綠江水。",
+                        detail: "素有「千里烏江，百里畫廊」的美譽。江水呈現獨特的碧綠色，兩岸是險峻的喀斯特山峰，景色清幽，彷彿行駛在中國山水畫卷之中。",
+                        elderTips: "主要以車遊觀景為主，輕鬆愜意，適合休息。"
+                    },
+                    { 
+                        time: "傍晚", 
+                        activity: "返回市區入住", 
+                        icon: "fa-city",
+                        detail: "返回重慶市區，入住TIAMO花園酒店。接下來四晚連住，免去搬運行李之苦。別忘了支付司機小唐尾款2000元。" 
+                    }
+                ]
+            },
+            {
+                day: 4,
+                date: "12/23 (二)",
+                title: "魔幻市區",
+                theme: "立體城市",
+                intensity: 7,
+                accommodation: "重慶 TIAMO 花園酒店",
+                transport: "步行/打車/地鐵",
+                tips: "洪崖洞不要進內部擠，去千廝門大橋看全景。",
+                schedule: [
+                    { 
+                        time: "上午", 
+                        activity: "解放碑 & 八一路好吃街", 
+                        icon: "fa-monument",
+                        detail: "解放碑是重慶的精神堡壘和歷史象徵，周圍高樓林立。隨後可步行至附近的「八一路好吃街」品嚐酸辣粉、小湯圓等特色小吃。",
+                        elderTips: "解放碑步行街平坦好走，適合長輩散步拍照。"
+                    },
+                    { 
+                        time: "下午", 
+                        activity: "魁星樓", 
+                        icon: "fa-building", 
+                        highlight: "體驗22樓也是1樓的魔幻感。",
+                        detail: "重慶魔幻地形的代表作。你從廣場走進去是1樓，走到窗邊往下看，發現自己其實在22樓！這裡是電影《少年的你》的取景地。",
+                        elderTips: "懸空天橋視覺衝擊力強，提醒有懼高症的長輩不要太靠近欄杆邊緣。"
+                    },
+                    { 
+                        time: "晚上", 
+                        activity: "洪崖洞夜景", 
+                        icon: "fa-camera", 
+                        highlight: "最佳機位：千廝門大橋或江灘公園。",
+                        detail: "依山而建的吊腳樓群，晚上亮燈後像極了宮崎駿《千與千尋》裡的湯屋，金碧輝煌，夢幻至極。",
+                        elderTips: "【強烈建議】千萬不要帶長輩擠進洪崖洞內部！裡面只是擁擠的商業街，且電梯難等。最佳觀賞方式是在外部（千廝門大橋或江灘公園）欣賞全景。"
+                    }
+                ]
+            },
+            {
+                day: 5,
+                date: "12/24 (三)",
+                title: "新舊交替",
+                theme: "長江索道",
+                intensity: 6,
+                accommodation: "重慶 TIAMO 花園酒店",
+                transport: "地鐵/打車",
+                tips: "白象居請保持安靜；索道提前買票。",
+                schedule: [
+                    { 
+                        time: "上午", 
+                        activity: "白象居", 
+                        icon: "fa-home", 
+                        highlight: "24層無電梯老樓，感受市井氣。",
+                        detail: "這是一棟傳奇的居民樓，24層樓沒有電梯，但透過3個不同樓層的出口通往3條不同高度的街道。這裡是感受老重慶市井生活的最佳地點，也是王源等明星拍雜誌的地方。",
+                        elderTips: "這裡依然有居民居住，參觀時請務必保持安靜，不要打擾居民生活。"
+                    },
+                    { 
+                        time: "下午", 
+                        activity: "來福士廣場 (Raffles City)", 
+                        icon: "fa-shopping-bag", 
+                        highlight: "高端商場，適合長輩休息吹暖氣。",
+                        detail: "位於朝天門碼頭，由著名建築師薩夫迪設計，外形像一艘揚帆起航的巨輪（寓意「朝天揚帆」）。可以在商場內吹暖氣逛街，看兩江交匯（長江與嘉陵江的鴛鴦鍋奇景）。",
+                        elderTips: "商場環境舒適，設施完善，非常適合長輩歇腳、上洗手間。"
+                    },
+                    { 
+                        time: "傍晚", 
+                        activity: "長江索道", 
+                        icon: "fa-tram", 
+                        highlight: "飛越長江。",
+                        detail: "重慶特有的跨江交通工具，被譽為「萬里長江第一索」。體驗「空中巴士」飛越江面，俯瞰江景。",
+                        elderTips: "建議提前在微信公眾號購票，避免排長隊。體驗單程即可。"
+                    }
+                ]
+            },
+            {
+                day: 6,
+                date: "12/25 (四)",
+                title: "文藝與視覺",
+                theme: "輕軌穿樓",
+                intensity: 4,
+                accommodation: "重慶 TIAMO 花園酒店",
+                transport: "地鐵",
+                tips: "舞台劇強烈推薦，360度旋轉。",
+                schedule: [
+                    { 
+                        time: "上午", 
+                        activity: "李子壩輕軌穿樓", 
+                        icon: "fa-train", 
+                        highlight: "全球聞名奇觀，仰拍列車。",
+                        detail: "輕軌2號線直接穿過一棟居民樓的6-8層。可以在樓下的觀景平台仰拍列車進出大樓的瞬間。",
+                        elderTips: "長輩可能會覺得很新奇：「是先有樓還是先有車？」在觀景台拍照即可，不用逗留太久。"
+                    },
+                    { 
+                        time: "下午", 
+                        activity: "下浩里老街", 
+                        icon: "fa-coffee", 
+                        highlight: "江景下午茶，節奏緩慢。",
+                        detail: "經過修繕的老街區，保留了青磚石瓦的風貌，既有歷史感又融入了現代文藝氣息。這裡看渝中半島的景色很美。",
+                        elderTips: "這裡坡度較緩，適合慢慢散步。找一家風景好的咖啡店，讓長輩歇歇腳，年輕人可以盡情拍照。"
+                    },
+                    { 
+                        time: "晚上", 
+                        activity: "重慶1949 大劇院", 
+                        icon: "fa-theater-masks", 
+                        highlight: "紅色歷史舞台劇，視覺震撼。",
+                        detail: "大型紅色歷史舞台劇，講述重慶解放前夕的故事。舞台設計是360度旋轉的，觀眾席也會跟著轉動，視覺效果極其震撼。",
+                        elderTips: "絕對值回票價！長輩通常對這類歷史題材和高科技舞台非常有共鳴。"
+                    }
+                ]
+            },
+            {
+                day: 7,
+                date: "12/26 (五)",
+                title: "森林購物",
+                theme: "休閒放鬆",
+                intensity: 3,
+                accommodation: "重慶 TIAMO 花園酒店",
+                transport: "地鐵5號線",
+                tips: "室內植物園空氣好，適合最後一天放鬆。",
+                schedule: [
+                    { 
+                        time: "全天", 
+                        activity: "光環購物公園 (The Ring)", 
+                        icon: "fa-leaf", 
+                        highlight: "沐光森林室內植物園，42米瀑布。",
+                        detail: "國內首個「城市自然共同體」商場。核心是一個42米高的室內植物園「沐光森林」，還有壯觀的室內瀑布。",
+                        elderTips: "行程最後一天，主打輕鬆。在植物園裡散步吸氧，不用受室外冷風吹。商場內餐飲選擇極多，環境都很好。"
+                    },
+                    { 
+                        time: "活動", 
+                        activity: "購物 & 採購伴手禮", 
+                        icon: "fa-gift",
+                        detail: "可以最後採購一些重慶特產，如火鍋底料、陳麻花等。",
+                    },
+                    { 
+                        time: "晚餐", 
+                        activity: "最後的火鍋盛宴", 
+                        icon: "fa-fire",
+                        detail: "在市區享用最後一頓正宗重慶火鍋，為旅程畫上完美句號。"
+                    }
+                ]
+            },
+            {
+                day: 8,
+                date: "12/27 (六)",
+                title: "平安返程",
+                theme: "回家",
+                intensity: 2,
+                schedule: [
+                    { 
+                        time: "上午", 
+                        activity: "睡到自然醒，退房", 
+                        icon: "fa-bed",
+                        detail: "享受一個沒有鬧鐘的早晨，整理行李，辦理退房手續。"
+                    },
+                    { 
+                        time: "下午", 
+                        activity: "前往江北機場", 
+                        icon: "fa-taxi",
+                        detail: "預留充足時間前往重慶江北國際機場。"
+                    },
+                    { 
+                        time: "18:15", 
+                        activity: "飛往深圳", 
+                        icon: "fa-plane-departure",
+                        detail: "搭乘航班飛往深圳。"
+                    },
+                    { 
+                        time: "晚上", 
+                        activity: "深圳 → 香港", 
+                        icon: "fa-home",
+                        detail: "約20:00抵達深圳寶安機場T3，隨後經口岸返回香港溫暖的家！"
+                    }
+                ]
+            }
+        ];
+
+        const foodData = [
+            { name: "重慶火鍋", type: "spicy", desc: "必點鴛鴦鍋，照顧長輩口味。推薦毛肚、鴨腸。", icon: "fa-fire" },
+            { name: "酸菜魚", type: "mild", desc: "通常不辣且開胃，強烈推薦給長輩。", icon: "fa-fish" },
+            { name: "重慶小麵", type: "spicy", desc: "早餐首選。怕辣點「乾溜豌雜，不辣」。", icon: "fa-bowl-food" },
+            { name: "紅糖糍粑", type: "mild", desc: "軟糯香甜，解辣神器，長輩最愛。", icon: "fa-cookie" },
+            { name: "辣子雞", type: "spicy", desc: "香辣酥脆，適合年輕人。", icon: "fa-drumstick-bite" },
+            { name: "豌雜麵 (不辣)", type: "mild", desc: "醬香濃郁，不吃辣的長輩首選。", icon: "fa-wheat-awn" },
+            { name: "冰粉", type: "mild", desc: "清涼解辣，飯後甜點。", icon: "fa-ice-cream" },
+            { name: "毛血旺", type: "spicy", desc: "重油重辣，江湖菜代表。", icon: "fa-bowl-rice" }
+        ];
+
+        // --- CHART JS ---
+        function initChart() {
+            const ctx = document.getElementById('intensityChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: itineraryData.map(d => `Day ${d.day}`),
+                    datasets: [{
+                        label: '體力消耗指數 (1-10)',
+                        data: itineraryData.map(d => d.intensity),
+                        backgroundColor: itineraryData.map(d => d.intensity > 6 ? 'rgba(217, 48, 37, 0.8)' : 'rgba(217, 119, 6, 0.7)'),
+                        borderColor: itineraryData.map(d => d.intensity > 6 ? '#D93025' : '#D97706'),
+                        borderWidth: 1,
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const intensity = context.raw;
+                                    let label = ' 消耗: ' + intensity + '/10 ';
+                                    if(intensity > 6) label += '(需注意休息)';
+                                    else if(intensity < 4) label += '(輕鬆)';
+                                    return label;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 10,
+                            title: { display: true, text: '強度' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // --- DOM MANIPULATION FUNCTIONS ---
+
+        function switchTab(tabId) {
+            // Hide all views
+            ['overview', 'prep', 'itinerary', 'food'].forEach(id => {
+                document.getElementById(`view-${id}`).classList.add('hidden');
+                document.getElementById(`nav-${id}`).classList.remove('tab-active', 'text-cq-red');
+                document.getElementById(`nav-${id}`).classList.add('text-gray-500');
+            });
+
+            // Show selected view
+            document.getElementById(`view-${tabId}`).classList.remove('hidden');
+            
+            // Highlight Nav
+            const navBtn = document.getElementById(`nav-${tabId}`);
+            navBtn.classList.add('tab-active');
+            navBtn.classList.remove('text-gray-500');
+        }
+
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobile-menu');
+            menu.classList.toggle('hidden');
+        }
+
+        function renderPackingList() {
+            const container = document.getElementById('packing-list');
+            container.innerHTML = packingItems.map((item, index) => `
+                <div class="flex items-center p-3 bg-gray-50 rounded-lg cursor-pointer hover:bg-gray-100 transition select-none" onclick="toggleCheck(this)">
+                    <div class="w-5 h-5 rounded border border-gray-400 mr-3 flex items-center justify-center bg-white transition-colors">
+                        <i class="fas fa-check text-white text-xs opacity-0 transition-opacity"></i>
+                    </div>
+                    <span class="text-gray-700 text-sm">${item}</span>
+                </div>
+            `).join('');
+        }
+
+        function toggleCheck(el) {
+            const checkbox = el.querySelector('div');
+            const icon = el.querySelector('i');
+            const isChecked = checkbox.classList.contains('bg-green-500');
+            
+            if (isChecked) {
+                checkbox.classList.remove('bg-green-500', 'border-green-500');
+                checkbox.classList.add('bg-white', 'border-gray-400');
+                icon.classList.add('opacity-0');
+                el.classList.remove('bg-green-50');
+            } else {
+                checkbox.classList.remove('bg-white', 'border-gray-400');
+                checkbox.classList.add('bg-green-500', 'border-green-500');
+                icon.classList.remove('opacity-0');
+                el.classList.add('bg-green-50');
+            }
+        }
+
+        function renderItineraryTabs() {
+            const container = document.getElementById('day-tabs');
+            container.innerHTML = itineraryData.map((day, index) => `
+                <button onclick="loadDayDetail(${index})" id="day-tab-${index}" class="day-tab-btn flex-shrink-0 flex flex-col items-center justify-center w-24 h-20 rounded-xl bg-gray-100 hover:bg-gray-200 transition-all duration-300">
+                    <span class="text-xs font-bold text-gray-500 mb-1">Day ${day.day}</span>
+                    <span class="text-sm font-bold">${day.date.split(' ')[0]}</span>
+                </button>
+            `).join('');
+            
+            // Load Day 1 by default
+            loadDayDetail(0);
+        }
+
+        function loadDayDetail(index) {
+            const day = itineraryData[index];
+            const container = document.getElementById('day-detail-container');
+            
+            // Update tabs style
+            document.querySelectorAll('.day-tab-btn').forEach(btn => btn.classList.remove('day-card-active', 'bg-cq-red'));
+            document.getElementById(`day-tab-${index}`).classList.add('day-card-active');
+
+            // Build Schedule HTML
+            const scheduleHtml = day.schedule.map((item, idx) => `
+                <div class="relative pl-8 pb-8 border-l-2 border-gray-200 last:border-0 last:pb-0">
+                    <div class="absolute left-[-9px] top-0 w-4 h-4 rounded-full bg-cq-red border-2 border-white shadow"></div>
+                    <div class="flex flex-col sm:flex-row sm:items-start group cursor-pointer" onclick="openModal(${index}, ${idx})">
+                        <span class="text-sm font-bold text-gray-500 sm:w-20 shrink-0 mb-1 sm:mb-0">${item.time}</span>
+                        <div class="bg-gray-50 p-4 rounded-lg w-full clickable-card transition-all duration-200 border border-transparent hover:border-red-200 hover:bg-white relative">
+                            <div class="absolute top-4 right-4 text-gray-300 group-hover:text-cq-red transition-colors">
+                                <i class="fas fa-info-circle"></i>
+                            </div>
+                            <div class="flex items-center mb-2">
+                                <i class="fas ${item.icon} text-cq-red mr-2 w-5 text-center"></i>
+                                <h4 class="font-bold text-gray-800">${item.activity}</h4>
+                            </div>
+                            ${item.highlight ? `<p class="text-sm text-gray-600 mb-1"><i class="fas fa-star text-yellow-500 mr-1"></i>${item.highlight}</p>` : ''}
+                            ${item.note ? `<p class="text-xs text-gray-500 italic">${item.note}</p>` : ''}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+
+            // Render content
+            container.innerHTML = `
+                <div class="bg-gradient-to-r from-gray-800 to-gray-700 p-6 text-white">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h2 class="text-3xl font-bold mb-1">Day ${day.day}: ${day.title}</h2>
+                            <p class="opacity-80 text-sm"><i class="fas fa-tag mr-2"></i>主題: ${day.theme}</p>
+                        </div>
+                        <div class="text-right">
+                             <div class="inline-block px-3 py-1 rounded bg-white/20 backdrop-blur text-xs">
+                                體力強度: ${'⚡'.repeat(Math.ceil(day.intensity/2))}
+                            </div>
+                        </div>
+                    </div>
+                    ${day.tips ? `
+                        <div class="mt-4 bg-yellow-600/30 border border-yellow-500/50 p-3 rounded-lg text-sm">
+                            <i class="fas fa-lightbulb text-yellow-400 mr-2"></i><strong>Tips:</strong> ${day.tips}
+                        </div>
+                    ` : ''}
+                </div>
+                
+                <div class="p-6">
+                    ${day.accommodation ? `
+                        <div class="flex items-center mb-8 p-4 bg-blue-50 rounded-xl text-blue-800 border border-blue-100">
+                            <i class="fas fa-bed text-xl mr-3"></i>
+                            <div>
+                                <p class="text-xs text-blue-500 font-bold uppercase">住宿</p>
+                                <p class="font-bold">${day.accommodation}</p>
+                            </div>
+                        </div>
+                    ` : ''}
+                    
+                    <div class="mt-4">
+                        ${scheduleHtml}
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- MODAL FUNCTIONS ---
+        function openModal(dayIndex, itemIndex) {
+            const item = itineraryData[dayIndex].schedule[itemIndex];
+            const modal = document.getElementById('detail-modal');
+            const modalContent = document.getElementById('modal-content');
+            
+            // Populate Content
+            document.getElementById('modal-title').textContent = item.activity;
+            document.getElementById('modal-desc').textContent = item.detail || "暫無詳細介紹。";
+            
+            // Icon
+            const iconClass = `fas ${item.icon} text-white text-5xl opacity-50`;
+            document.getElementById('modal-icon').className = iconClass;
+
+            // Highlight
+            if (item.highlight) {
+                document.getElementById('modal-highlight-container').classList.remove('hidden');
+                document.getElementById('modal-highlight').textContent = item.highlight;
+            } else {
+                document.getElementById('modal-highlight-container').classList.add('hidden');
+            }
+
+            // Elder Tips
+            if (item.elderTips) {
+                document.getElementById('modal-tips').classList.remove('hidden');
+                document.getElementById('modal-tips-text').textContent = item.elderTips;
+            } else {
+                document.getElementById('modal-tips').classList.add('hidden');
+            }
+
+            // Show Modal with Animation
+            modal.classList.remove('hidden');
+            // Trigger reflow
+            void modal.offsetWidth;
+            
+            // Add enter classes
+            modalContent.classList.remove('opacity-0', 'scale-95');
+            modalContent.classList.add('opacity-100', 'scale-100');
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('detail-modal');
+            const modalContent = document.getElementById('modal-content');
+
+            // Add exit classes
+            modalContent.classList.remove('opacity-100', 'scale-100');
+            modalContent.classList.add('opacity-0', 'scale-95');
+
+            // Wait for transition to finish
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        // Close modal when clicking outside
+        document.getElementById('detail-modal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeModal();
+            }
+        });
+
+        function renderFoodCards() {
+            const container = document.getElementById('food-grid');
+            container.innerHTML = foodData.map(food => `
+                <div class="food-card bg-gray-50 rounded-xl p-5 border border-gray-100 hover:shadow-md transition-all group" data-type="${food.type}">
+                    <div class="flex justify-between items-start mb-3">
+                        <div class="w-12 h-12 rounded-full ${food.type === 'spicy' ? 'bg-red-100 text-red-500' : 'bg-green-100 text-green-500'} flex items-center justify-center text-2xl group-hover:scale-110 transition-transform">
+                            <i class="fas ${food.icon}"></i>
+                        </div>
+                        <span class="text-xs font-bold px-2 py-1 rounded ${food.type === 'spicy' ? 'bg-red-100 text-red-600' : 'bg-green-100 text-green-600'}">
+                            ${food.type === 'spicy' ? '🌶️ 辣' : '🥣 不辣'}
+                        </span>
+                    </div>
+                    <h3 class="font-bold text-lg text-gray-800 mb-2">${food.name}</h3>
+                    <p class="text-sm text-gray-600">${food.desc}</p>
+                </div>
+            `).join('');
+        }
+
+        function filterFood(type) {
+            // Update buttons
+            document.querySelectorAll('.food-filter-btn').forEach(btn => {
+                if(btn.dataset.filter === type) {
+                    btn.classList.add('bg-cq-red', 'text-white');
+                    btn.classList.remove('bg-gray-200');
+                } else {
+                    btn.classList.remove('bg-cq-red', 'text-white');
+                    btn.classList.add('bg-gray-200');
+                }
+            });
+
+            // Filter items
+            const cards = document.querySelectorAll('.food-card');
+            cards.forEach(card => {
+                if (type === 'all' || card.dataset.type === type) {
+                    card.style.display = 'block';
+                    card.classList.add('animate-fade-in');
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        }
+
+        // --- INIT ---
+        window.addEventListener('DOMContentLoaded', () => {
+            initChart();
+            renderPackingList();
+            renderItineraryTabs();
+            renderFoodCards();
+        });
+
+    </script>
+</body>
+</html>
